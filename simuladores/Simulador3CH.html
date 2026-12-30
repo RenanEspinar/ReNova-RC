@@ -1,0 +1,31 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Banco virtual RC 3CH</title>
+<style>body{max-width:920px;margin:5vh auto;padding:0 4%;background:#f3f7fb;color:#123a6d;font:19px/1.45 system-ui}h1{margin:0}label{display:block;margin:18px 0;font-weight:650}input[type=range]{width:62%;vertical-align:middle;accent-color:#007b80}input[type=checkbox]{width:23px;height:23px;vertical-align:middle}button{border:0;border-radius:5px;background:#123a6d;color:white;padding:12px 19px;font:inherit;margin:4px}button:hover{background:#007b80}output{display:block;padding:24px;background:#102e50;color:white;font:clamp(15px,2.3vw,25px)/1.7 monospace;white-space:pre-wrap;margin-top:20px}small{display:block;margin:15px 0}strong{color:#007b80}</style>
+<h1>Banco virtual de tres canales</h1><strong>Simulación de MODO 0 con órdenes ya filtradas. Sin conexión al hardware.</strong>
+<label>CH1 X <input id="xx" type="range" min="-100" max="100" value="0"> <span id="ax">0</span></label>
+<label>CH2 Y <input id="yy" type="range" min="-100" max="100" value="0"> <span id="ay">0</span></label>
+<label><input type="checkbox" id="sw"> CH3 pulsado (marcado equivale a mantener SW)</label>
+<button onclick="xx.value=yy.value=0">Centrar</button><button id="linkbtn" onclick="cambiar()">Interrumpir enlace</button><button onclick="location.reload()">Reiniciar</button>
+<output id="panel"></output>
+<p>Con SW libre, centra y espera LISTO. Marca CH3 y espera ACTIVO antes de mover Y. Prueba invertir el signo. Para rearmar, libera CH3 y vuelve al centro.</p>
+<small>El enlace inicia con calibración válida. El botón de interrupción simula pérdida de paquetes. Los tiempos dependen del navegador. La trama conserva el último envío durante el corte. El pulso de 1000 µs es el valor de paro del ejemplo.</small>
+<script>
+let online=true,activo=false,listo=false,signo=0,permiso=false,desde=performance.now(),ultimo=desde,sec=0,p=[],pwm=0,us=1000,corte=false;
+function cambiar(){online=!online;linkbtn.textContent=online?'Interrumpir enlace':'Restaurar enlace'}
+function parar(){activo=listo=false;signo=pwm=0;us=1000}
+function ciclo(t){
+let x=+xx.value,y=+yy.value,b=sw.checked;ax.textContent=x;ay.textContent=y;
+if(b||x||y)desde=t;
+if(!b)permiso=t-desde>=600;
+if(t-ultimo>=250){parar();corte=true}
+if(online){
+ultimo=t;corte=false;sec=(sec+1)%256;p=[51,sec,100+y,1,+b,+permiso,100+x,0];
+if(!b){parar();listo=!x&&!y&&permiso}
+else if(!activo){activo=listo&&!x&&!y&&permiso;listo=false}
+if(activo&&y){if(signo&&signo!==Math.sign(y))parar();else signo=Math.sign(y)}
+pwm=activo?Math.sign(y)*Math.floor(Math.abs(y)*.9):0;
+us=activo?1000+Math.floor(Math.max(0,y)*1.5):1000;
+}
+panel.textContent='Trama   '+p.map(v=>String(v).padStart(3,' ')).join(' ')+'\nEstado  '+(corte?'CORTE 250 ms':activo?'ACTIVO':listo?'LISTO':'BLOQUEADO')+'\nPWM firmado  '+pwm+'     ESC  '+us+' µs\n'+(online?'Enlace activo':'Sin paquetes durante '+Math.round(t-ultimo)+' ms')
+}
+setInterval(()=>ciclo(performance.now()),50)
+</script></html>

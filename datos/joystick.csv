@@ -1,0 +1,5 @@
+fase,eje,centro_adc,pp_crudo_adc,pp_filtrado_adc
+inicio,X,696,143,30
+inicio,Y,702,140,27
+retorno,X,698,141,29
+retorno,Y,703,139,28

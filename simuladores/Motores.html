@@ -1,0 +1,37 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Control RC · Banco virtual</title>
+<style>
+*{box-sizing:border-box}body{font:18px system-ui;background:#edf3f7;color:#123a6d;margin:3vh auto;padding:0 4%;max-width:1200px}h1{font-size:clamp(26px,4vw,42px);margin:10px 0}small{letter-spacing:2px;color:#126b70;font-weight:700}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(287px,1fr));gap:18px;margin:20px 0}article{background:white;padding:23px;border-radius:12px}button{cursor:pointer;background:#123a6d;color:white;border:0;border-radius:7px;padding:12px;font:inherit;margin:4px}button[aria-pressed=true]{background:#ab3920}input{width:100%;accent-color:#008891;margin:22px 0}strong{display:block;font-size:30px;margin:12px 0;color:#007574}p{line-height:1.45}svg{width:100%;background:#eff6f7}path{stroke:#006b75;stroke-width:3;fill:none}footer{font-size:16px}#statusbox{background:#102d52;color:white;padding:16px;border-radius:10px}
+</style>
+<small>CONTROL RC  /  SIMULACIÓN SIN HARDWARE</small>
+<h1>Del joystick a la orden de motor</h1>
+<div id="statusbox" aria-live="polite"></div>
+<section><article><b>1 · Entrada analógica</b><strong id="value"></strong>
+<label for="axis">Eje Y del mando</label><input id="axis" type="range" min="0" max="1023" value="512">
+<button id="center">Centrar</button><button id="sw">Pulsar SW</button><button id="cut">Cortar radio</button>
+<p>Con el eje centrado, pulsá SW y mové el deslizador. El botón simula mantener pulsado el interruptor. Soltalo para detener la orden.</p>
+</article><article><b>2 · Puente H</b><strong id="pwm"></strong><svg viewBox="0 0 300 100"><path id="wave"></path></svg><p id="dir"></p><p>Tres periodos de PWM. El signo selecciona la dirección. Para invertir, soltá SW, centrá y volvé a pulsar.</p></article>
+<article><b>3 · ESC unidireccional</b><strong id="esc"></strong><svg viewBox="0 0 300 100"><path id="pulse"></path></svg><p>Primeros 2 ms del periodo ilustrativo de 20 ms. El semieje negativo ordena el mínimo. Ejemplo de 1000 a 1150 µs.</p></article></section>
+<footer>Modelo ideal con centro 512 y zona muerta ±30. Muestra dos alternativas de cálculo, sin enviar señales. El corte usa el reloj del navegador y puede demorarse en segundo plano. No mide velocidad ni corriente.</footer>
+<script>
+const el=id=>document.getElementById(id);
+let hold=false,radio=true,enabled=false,sign=0,timer,stale=false;
+function draw(){
+ if(!radio&&!stale){el('statusbox').textContent='Sin paquetes · última orden retenida hasta 250 ms';return}
+ let v=+el('axis').value,y=v<482?-100+Math.floor(v*100/482):v>542?Math.floor((v-542)*100/481):0;
+ if(!hold||stale)enabled=false;
+ if(!enabled)sign=0;
+ if(enabled&&y&&sign&&sign!=Math.sign(y)){enabled=false;sign=0}
+ if(enabled&&y)sign=Math.sign(y);
+ let d=enabled?Math.floor(Math.abs(y)*.9):0,u=enabled?1000+Math.floor(Math.max(y,0)*1.5):1000;
+ el('value').textContent='ADC '+v+'  ·  Y '+y;
+ el('statusbox').textContent=stale?'CORTE · salida en reposo':enabled?'ACTIVO · SW pulsado':(!hold&&!y?'LISTO · pulsá SW':'BLOQUEADO · soltá SW y centrá');
+ el('pwm').textContent=d+'/255 · '+(d/255*100).toFixed(1)+' %';
+ el('dir').textContent=!d?'Etapa inactiva':y>0?'Sentido positivo':'Sentido negativo';
+ el('wave').setAttribute('d',d?'M0 80 '+('v-60 h'+d/255*100+' v60 h'+(100-d/255*100)+' ').repeat(3):'M0 80 H300');
+ el('esc').textContent=u+' µs';el('pulse').setAttribute('d','M0 80 V20 H'+u*.15+' V80 H300');
+ el('sw').textContent=hold?'Soltar SW':'Pulsar SW';el('sw').setAttribute('aria-pressed',hold);
+}
+el('axis').oninput=draw;el('center').onclick=()=>{el('axis').value=512;draw()};
+el('sw').onclick=()=>{hold=!hold;if(hold&&radio&&Math.abs(el('axis').value-512)<=30)enabled=true;draw()};
+el('cut').onclick=()=>{radio=!radio;clearTimeout(timer);if(!radio)timer=setTimeout(()=>{stale=true;draw()},250);else stale=false;el('cut').textContent=radio?'Cortar radio':'Recuperar radio';draw()};draw()
+</script></html>

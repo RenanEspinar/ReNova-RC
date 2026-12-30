@@ -1,0 +1,29 @@
+V4 AUX | Solo banco, sin helices, ESC desconectados y 4S desconectada. USB.
+No apto para vuelo. Al perder RF, B sigue generando PPM de reposo tras 200 ms.
+El autopiloto podria no detectar la perdida. El mando de corte necesita enlace.
+No cambies parametros ni guardes la calibracion del FrSky. Desconecta el FrSky.
+Carga los DOS programas. Direccion AUX4B, sin compatibilidad con V3.
+Receptor B: conserva salida PPM D4 y GND. No cambies los cables de la radio.
+
+Emisor A: contactos secos a GND, sin aplicar voltaje. Solo en A.
+CH5: selector ON-OFF-ON, comun a GND, extremos D5 y D6.
+Abierto 1100, D5 1500, D6 1900 us. Modos segun parametros de la APM.
+CH6: D9, abierto 1100, cerrado 1900 us.
+CH8: D4, abierto 1100, cerrado 1900 us. No conectar al D4 de B.
+CH7: selector ON-OFF-ON con comun a GND, extremos D2 y D3.
+Centro fisico abierto 1000 us. D2 1500 us tras 3 muestras, D3 1900 us enclavado.
+Usa contactos estables. Sin selector, deja D2 y D3 abiertos.
+En ReNova RC16 con RENOVA_CH7_ARM=1, D2 puede ARMAR realmente.
+Soltar D2 no desarma. D3 es corte de emergencia, no aterrizaje.
+Si D3 se activa con enlace, B indica CORTE y A puede mostrar SIN_ECO.
+Para restablecer, deja contactos abiertos, reinicia A, B y APM con motores aislados.
+
+Arranque: deja contactos abiertos y palancas centradas sin liga. Espera BANCO.
+Monitor 115200 en A. Si necesitas medir extremos, envia c SOLO con actuadores
+desconectados. Se interrumpe la transmision durante 12 s de recorrido y 3 s de retorno.
+Repite tras reiniciar para recuperar los extremos medidos. Mantiene el ajuste base V3.
+Comprueba en Radio Calibration sin guardar. Primero mueve un eje a la vez.
+Con D2 y D3 abiertos verifica CH7 bajo. Comprueba CH5, CH6, CH8 por separado.
+En caso de SIN_RF o CENTRAR vuelve a abrir todos los contactos y centra palancas.
+No presupongas que la APM tiene RC16 ni que CH7 esta habilitado.
+Revisa version, RENOVA_CH7_ARM y CH7_OPT en modo lectura antes de probar CH7.
